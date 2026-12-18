@@ -1,0 +1,27 @@
+{
+  "id": "invalid_mapping_demo",
+  "name": "Invalid Mapping (Disallowed Table & Unresolved FK)",
+  "version": "1.0.0",
+  "sourceSystem": "mongodb_demo",
+  "collections": [
+    {
+      "id": "employees",
+      "sourceCollection": "employees",
+      "targetSchema": "ops",
+      "targetTable": "migration_jobs; DROP TABLE users;--",
+      "fields": [
+        {
+          "sourcePath": "__proto__.pollute",
+          "targetColumn": "full_name",
+          "targetType": "text",
+          "nullable": false,
+          "foreignKey": {
+            "targetCollection": "nonexistent_departments",
+            "targetTable": "departments",
+            "required": true
+          }
+        }
+      ]
+    }
+  ]
+}

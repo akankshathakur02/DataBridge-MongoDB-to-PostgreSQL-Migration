@@ -1,0 +1,42 @@
+{
+  "name": "databridge",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "DataBridge — Automated MongoDB to PostgreSQL Migration Platform (extended from mongo-to-postgres v0.0.5)",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "build": "npm run build --workspace=@databridge/shared && npm run build --workspace=@databridge/migration-core && npm run build --workspace=@databridge/worker && npm run build --workspace=@databridge/api && npm run build --workspace=@databridge/cli && npm run build --workspace=@databridge/web",
+    "typecheck": "npm run build --workspace=@databridge/shared && npm run build --workspace=@databridge/migration-core && npm run typecheck --workspaces --if-present",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:unit": "vitest run tests/unit",
+    "test:integration": "vitest run tests/integration",
+    "test:coverage": "vitest run tests/unit --coverage",
+    "migrate:up": "tsx apps/worker/src/migrations/run-migrations.ts",
+    "seed": "tsx fixtures/seed.ts",
+    "seed:reset": "tsx scripts/reset.ts",
+    "dev:api": "tsx watch apps/api/src/index.ts",
+    "dev:worker": "tsx watch apps/worker/src/index.ts",
+    "dev:web": "npm --workspace=@databridge/web run dev",
+    "cli": "tsx apps/cli/src/index.ts"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.18.0",
+    "@types/node": "^22.13.1",
+    "@vitest/coverage-v8": "^3.0.5",
+    "dotenv": "^16.4.7",
+    "eslint": "^9.18.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.3",
+    "typescript-eslint": "^8.21.0",
+    "vitest": "^3.0.5"
+  }
+}

@@ -1,0 +1,60 @@
+name: DataBridge CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run build
+      - run: npm run test:unit
+      - run: npm audit --audit-level=high || true
+
+  integration:
+    runs-on: ubuntu-latest
+    needs: verify
+    services:
+      mongo:
+        image: mongo:7.0.16
+        ports:
+          - 27017:27017
+      postgres:
+        image: postgres:16.6-alpine
+        env:
+          POSTGRES_USER: databridge_app
+          POSTGRES_PASSWORD: databridge_app_pw
+          POSTGRES_DB: databridge
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      MONGO_URI: mongodb://localhost:27017/databridge_test
+      DATABASE_URL: postgres://databridge_app:databridge_app_pw@localhost:5432/databridge
+      OPERATOR_TOKEN: ci-operator-token
+      ALLOW_DESTRUCTIVE_RESET: 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+      - run: npm ci
+      - run: npm run migrate:up
+      - run: npm run seed -- --count 1000 --include-invalid
+      - run: npm run test:integration

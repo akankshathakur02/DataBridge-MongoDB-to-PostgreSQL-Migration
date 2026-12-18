@@ -1,0 +1,23 @@
+{
+  "name": "@databridge/cli",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "./dist/index.js",
+  "bin": {
+    "databridge": "./dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "start": "node dist/index.js"
+  },
+  "dependencies": {
+    "@databridge/api": "*",
+    "@databridge/migration-core": "*",
+    "@databridge/shared": "*",
+    "@databridge/worker": "*",
+    "commander": "^13.1.0",
+    "dotenv": "^16.4.7",
+    "pino": "^9.6.0"
+  }
+}

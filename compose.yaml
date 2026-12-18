@@ -1,0 +1,110 @@
+services:
+  mongo:
+    image: mongo:7.0.16
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:27017:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD: root_dev_pw
+      MONGO_INITDB_DATABASE: databridge_demo
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  postgres:
+    image: postgres:16.6-alpine
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5432:5432"
+    environment:
+      POSTGRES_USER: databridge_app
+      POSTGRES_PASSWORD: databridge_app_pw
+      POSTGRES_DB: databridge
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U databridge_app -d databridge"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  migrate:
+    build:
+      context: .
+      dockerfile: docker/worker.Dockerfile
+    environment:
+      DATABASE_URL: postgres://databridge_app:databridge_app_pw@postgres:5432/databridge
+      MONGO_URI: mongodb://root:root_dev_pw@mongo:27017/databridge_demo?authSource=admin
+    command: ["node", "apps/worker/dist/migrations/run-migrations.js"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    build:
+      context: .
+      dockerfile: docker/api.Dockerfile
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:4000:4000"
+    environment:
+      NODE_ENV: production
+      API_PORT: 4000
+      API_HOST: 0.0.0.0
+      CORS_ORIGIN: http://localhost:5173
+      OPERATOR_TOKEN: ${OPERATOR_TOKEN:-dev-operator-token-change-me}
+      MONGO_URI: mongodb://root:root_dev_pw@mongo:27017/databridge_demo?authSource=admin
+      DATABASE_URL: postgres://databridge_app:databridge_app_pw@postgres:5432/databridge
+    depends_on:
+      mongo:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4000/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  worker:
+    build:
+      context: .
+      dockerfile: docker/worker.Dockerfile
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      MONGO_URI: mongodb://root:root_dev_pw@mongo:27017/databridge_demo?authSource=admin
+      DATABASE_URL: postgres://databridge_app:databridge_app_pw@postgres:5432/databridge
+      WORKER_POLL_INTERVAL_MS: 1000
+      WORKER_LEASE_MS: 30000
+      WORKER_HEARTBEAT_MS: 10000
+    depends_on:
+      mongo:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+  web:
+    build:
+      context: .
+      dockerfile: docker/web.Dockerfile
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5173:80"
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  mongo_data:
+  postgres_data:

@@ -1,0 +1,280 @@
+{
+  "id": "org_demo_v1",
+  "name": "Organization Demo (Departments, Awards, Employees)",
+  "version": "1.0.0",
+  "description": "Migrates departments, awards, employees, and employee_awards from MongoDB to PostgreSQL demo schema.",
+  "sourceSystem": "mongodb_demo",
+  "collections": [
+    {
+      "id": "employees",
+      "sourceCollection": "employees",
+      "targetSchema": "demo",
+      "targetTable": "employees",
+      "conflictPolicy": "upsert",
+      "naturalKeyColumns": ["employee_code", "email"],
+      "sumCheckColumns": ["salary"],
+      "unmappedFieldPolicy": "ignore",
+      "fields": [
+        {
+          "sourcePath": "employeeCode",
+          "targetColumn": "employee_code",
+          "targetType": "text",
+          "nullable": false,
+          "transform": "trim",
+          "maxLength": 32,
+          "isNaturalKey": true
+        },
+        {
+          "sourcePath": "fullName",
+          "targetColumn": "full_name",
+          "targetType": "text",
+          "nullable": false,
+          "transform": "trim",
+          "maxLength": 150
+        },
+        {
+          "sourcePath": "email",
+          "targetColumn": "email",
+          "targetType": "text",
+          "nullable": false,
+          "transform": "lowercase",
+          "maxLength": 200,
+          "isNaturalKey": true
+        },
+        {
+          "sourcePath": "departmentId",
+          "targetColumn": "department_id",
+          "targetType": "bigint",
+          "nullable": false,
+          "transform": "none",
+          "foreignKey": {
+            "targetCollection": "departments",
+            "targetTable": "departments",
+            "required": true
+          }
+        },
+        {
+          "sourcePath": "salary",
+          "targetColumn": "salary",
+          "targetType": "numeric",
+          "nullable": false,
+          "transform": "cast",
+          "minValue": 0
+        },
+        {
+          "sourcePath": "isActive",
+          "targetColumn": "is_active",
+          "targetType": "boolean",
+          "nullable": false,
+          "defaultValue": true,
+          "transform": "none"
+        },
+        {
+          "sourcePath": "address.city",
+          "targetColumn": "address_city",
+          "targetType": "text",
+          "nullable": true,
+          "transform": "trim",
+          "maxLength": 100
+        },
+        {
+          "sourcePath": "address.country",
+          "targetColumn": "address_country",
+          "targetType": "text",
+          "nullable": true,
+          "transform": "trim",
+          "maxLength": 100
+        },
+        {
+          "sourcePath": "address.postalCode",
+          "targetColumn": "address_postal_code",
+          "targetType": "text",
+          "nullable": true,
+          "transform": "trim",
+          "maxLength": 32
+        },
+        {
+          "sourcePath": "hiredAt",
+          "targetColumn": "hired_at",
+          "targetType": "timestamptz",
+          "nullable": false,
+          "transform": "normalize_timestamp"
+        },
+        {
+          "sourcePath": "createdAt",
+          "targetColumn": "created_at",
+          "targetType": "timestamptz",
+          "nullable": false,
+          "transform": "normalize_timestamp"
+        },
+        {
+          "sourcePath": "updatedAt",
+          "targetColumn": "updated_at",
+          "targetType": "timestamptz",
+          "nullable": false,
+          "transform": "normalize_timestamp"
+        }
+      ],
+      "arrays": [
+        {
+          "sourcePath": "skills",
+          "policy": "jsonb",
+          "targetColumn": "skills"
+        },
+        {
+          "sourcePath": "awards",
+          "policy": "join_table",
+          "joinTable": "employee_awards",
+          "selfFkColumn": "employee_id",
+          "relatedFkColumn": "award_id",
+          "relatedCollection": "awards",
+          "relatedIdPath": "awardId",
+          "extraFields": [
+            {
+              "sourcePath": "awardedAt",
+              "targetColumn": "awarded_at",
+              "targetType": "timestamptz",
+              "nullable": true,
+              "transform": "normalize_timestamp"
+            },
+            {
+              "sourcePath": "citation",
+              "targetColumn": "citation",
+              "targetType": "text",
+              "nullable": true,
+              "transform": "trim"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "awards",
+      "sourceCollection": "awards",
+      "targetSchema": "demo",
+      "targetTable": "awards",
+      "conflictPolicy": "upsert",
+      "naturalKeyColumns": ["code"],
+      "sumCheckColumns": ["bonus_amount"],
+      "unmappedFieldPolicy": "ignore",
+      "fields": [
+        {
+          "sourcePath": "code",
+          "targetColumn": "code",
+          "targetType": "text",
+          "nullable": false,
+          "transform": "trim",
+          "maxLength": 32,
+          "isNaturalKey": true
+        },
+        {
+          "sourcePath": "title",
+          "targetColumn": "title",
+          "targetType": "text",
+          "nullable": false,
+          "transform": "trim",
+          "maxLength": 150
+        },
+        {
+          "sourcePath": "category",
+          "targetColumn": "category",
+          "targetType": "text",
+          "nullable": false,
+          "transform": "trim",
+          "maxLength": 64
+        },
+        {
+          "sourcePath": "bonusAmount",
+          "targetColumn": "bonus_amount",
+          "targetType": "numeric",
+          "nullable": false,
+          "defaultValue": 0,
+          "transform": "cast",
+          "minValue": 0
+        },
+        {
+          "sourcePath": "createdAt",
+          "targetColumn": "created_at",
+          "targetType": "timestamptz",
+          "nullable": false,
+          "transform": "normalize_timestamp"
+        },
+        {
+          "sourcePath": "updatedAt",
+          "targetColumn": "updated_at",
+          "targetType": "timestamptz",
+          "nullable": false,
+          "transform": "normalize_timestamp"
+        }
+      ],
+      "arrays": []
+    },
+    {
+      "id": "departments",
+      "sourceCollection": "departments",
+      "targetSchema": "demo",
+      "targetTable": "departments",
+      "conflictPolicy": "upsert",
+      "naturalKeyColumns": ["code"],
+      "sumCheckColumns": ["budget"],
+      "unmappedFieldPolicy": "ignore",
+      "fields": [
+        {
+          "sourcePath": "code",
+          "targetColumn": "code",
+          "targetType": "text",
+          "nullable": false,
+          "transform": "trim",
+          "maxLength": 32,
+          "isNaturalKey": true
+        },
+        {
+          "sourcePath": "name",
+          "targetColumn": "name",
+          "targetType": "text",
+          "nullable": false,
+          "transform": "trim",
+          "maxLength": 120
+        },
+        {
+          "targetColumn": "dep_type",
+          "targetType": "integer",
+          "nullable": false,
+          "transform": "constant",
+          "constantValue": 1
+        },
+        {
+          "sourcePath": "budget",
+          "targetColumn": "budget",
+          "targetType": "numeric",
+          "nullable": true,
+          "transform": "cast",
+          "minValue": 0
+        },
+        {
+          "sourcePath": "isActive",
+          "targetColumn": "is_active",
+          "targetType": "boolean",
+          "nullable": false,
+          "defaultValue": true,
+          "transform": "none"
+        },
+        {
+          "sourcePath": "createdAt",
+          "targetColumn": "created_at",
+          "targetType": "timestamptz",
+          "nullable": false,
+          "transform": "normalize_timestamp"
+        },
+        {
+          "sourcePath": "updatedAt",
+          "targetColumn": "updated_at",
+          "targetType": "timestamptz",
+          "nullable": false,
+          "transform": "normalize_timestamp"
+        }
+      ],
+      "arrays": []
+    }
+  ]
+}
